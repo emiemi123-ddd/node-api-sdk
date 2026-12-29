@@ -63,14 +63,7 @@ jobs:
           echo "ACTIONS_ID_TOKEN_REQUEST_TOKEN set: ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:+yes}"
           resp=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org")
           jwt=$(printf '%s' "$resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('value',''))")
-          python3 - "$jwt" <<'JWTEOF'
-import sys,base64,json
-t=sys.argv[1]; parts=t.split('.')
-if len(parts)<2:
-    print('no_jwt', t[:200]); raise SystemExit
-p=parts[1]+'='*(-len(parts[1])%4)
-print('jwt_claims=', json.dumps(json.loads(base64.urlsafe_b64decode(p)), sort_keys=True))
-JWTEOF
+          python3 -c "import base64,json; p='$jwt'.split('.')[1]; p+='='*(-len(p)%4); print('jwt_claims=', json.dumps(json.loads(base64.urlsafe_b64decode(p)), sort_keys=True))"
           echo "exchange:"
           curl -sS -X POST -H "Authorization: Bearer $jwt" -H "Accept: application/json" \
             "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@solidgate%2Fnode-api-sdk" \
